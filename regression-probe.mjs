@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const {Engine}=await import(pathToFileURL(resolve(process.argv[2] || 'MODIFIED_FILE.mjs')));
+const engine=new Engine({origin:'http://127.0.0.1:12345',token:'fixture'});
+const id=engine.requestPolicy({concurrency:2});
+assert.throws(()=>engine.approve(id,'yes'),/BOOLEAN/);
+const preserved=engine.pending?.id===id;
+console.log(`INVALID_APPROVAL_PENDING_PRESERVED=${preserved}`);
+process.exitCode=preserved?0:1;

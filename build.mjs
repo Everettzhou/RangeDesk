@@ -1,0 +1,14 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {requireRuntime as require,RELEASE_DIRECTORY} from './runtime.mjs';
+const root=dirname(fileURLToPath(import.meta.url));
+const runtime=dirname(require('electron'));
+const out=join(root,'release',RELEASE_DIRECTORY);
+fs.mkdirSync(out,{recursive:true});
+fs.cpSync(runtime,out,{recursive:true,dereference:true});
+fs.renameSync(join(out,'electron.exe'),join(out,'RangeDesk.exe'));
+const app=join(out,'resources','app');fs.mkdirSync(app,{recursive:true});
+for(const name of ['package.json','main.cjs','preload.cjs','index.html','style.css','renderer.js','MODIFIED_FILE.mjs','models.mjs','lab.mjs','store.mjs','review-session.mjs','model-ui.js','profiles.mjs','model-config.mjs','plan-schema.mjs','planner.mjs','planner-ui.js','execution-agent.mjs','tool-executor.mjs','executor-ui.js','goal-contract.mjs','goal-mapper.mjs','goal-ui.js','scheduler.mjs','scheduler-ui.js','public-network.mjs','public-network-ui.js','public-proxy.mjs','web-rehearsal.mjs','web-workflow.mjs','web-ui.js','navigation.js','chat-stream.mjs','chat-presentation.mjs','chat-store.mjs','chat-ui.js','project-policy.mjs','rule-suggestion.mjs','projects.mjs','project-ui.js','chat-task.mjs','public-model.mjs','public-review.mjs','public-authorization.mjs','public-criteria.mjs','campaign-authorization.mjs','campaign-catalog.mjs','campaign-verdict.mjs','campaign-model.mjs','campaign-context.mjs','campaign-stages.mjs','campaign-queue.mjs','campaign-transport.mjs','campaign-redact.mjs','campaign-store.mjs','campaign-engine.mjs','campaign-task.mjs','campaign-ui.js','campaign-requests.mjs','extension-ui.js','role-config-ui.js'])fs.copyFileSync(join(root,name),join(app,name));
+console.log('PACKAGED '+join(out,'RangeDesk.exe'));

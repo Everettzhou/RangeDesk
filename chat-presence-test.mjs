@@ -1,0 +1,8 @@
+import {requireRuntime} from './runtime.mjs';
+import {resolve} from 'node:path';
+import fs from 'node:fs';
+const {_electron}=requireRuntime('playwright');
+const data=resolve('artifacts','chat-presence-'+Date.now());fs.mkdirSync(data,{recursive:true});
+const env={...process.env,RANGEDESK_DATA:data};delete env.ELECTRON_RUN_AS_NODE;
+const app=await _electron.launch({executablePath:requireRuntime('electron'),args:[resolve(process.argv[2]||'.')],env});
+let present=false;try{const page=await app.firstWindow();await page.waitForFunction(()=>window.desk);present=await page.locator('#chatWorkspace').count()===1;console.log('CHAT_WORKSPACE_PRESENT='+present);}finally{const page=await app.firstWindow();await page.waitForLoadState('load');await app.evaluate(()=>new Promise(r=>setTimeout(r,50)));await app.close();}process.exitCode=present?0:1;

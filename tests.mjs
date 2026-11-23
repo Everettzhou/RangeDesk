@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Engine} from './MODIFIED_FILE.mjs';
+import {startLab} from './lab.mjs';
+import {review} from './models.mjs';
+async function withLab(fn, options){const lab=await startLab(options);try{await fn(new Engine(lab),lab);}finally{await lab.close();}}
+test('串行演练通过真实 HTTP 验证合成标记',()=>withLab(async e=>{const s=await e.run({target:'localhost',goal:'test'});assert.equal(s.status,'completed');assert.equal(s.calls,3);assert.equal(s.events.filter(x=>x.kind==='evidence').length,3);}));
+test('公网目标、子域名和 URL 均在发出请求前拦截',()=>withLab(async e=>{for(const target of ['example.com','sub.localhost','http://localhost','127.0.0.1'])await assert.rejects(e.run({target,goal:'test'}));assert.equal(e.calls,0);}));
+test('空终点拒绝',()=>withLab(async e=>{await assert.rejects(e.run({target:'localhost',goal:''}),/GOAL/);}));
+test('引擎仅接受回环靶场 origin',()=>{assert.throws(()=>new Engine({origin:'https://example.com'}),/LAB_ORIGIN/);assert.throws(()=>new Engine({origin:'http://127.0.0.1/?x'}),/LAB_ORIGIN/);});
+test('审批前策略不生效；批准后两条只读路线并发',()=>withLab(async e=>{let max=0;e.emit=s=>{max=Math.max(max,s.active)};const id=e.requestPolicy({concurrency:2});assert.equal(e.policy.concurrency,1);e.approve(id,true);await e.run({target:'localhost',goal:'test'});assert.equal(max,2);assert.equal(e.status,'completed');}));
+test('拒绝、过期与重放审批',()=>withLab(async e=>{const id=e.requestPolicy({concurrency:2});e.approve(id,false);assert.equal(e.policy.concurrency,1);assert.throws(()=>e.approve(id,true),/STALE/);const id2=e.requestPolicy({concurrency:2});e.pending.expires=0;assert.throws(()=>e.approve(id2,true),/STALE/);}));
+test('批准不跨任务自动延续',()=>withLab(async e=>{e.approve(e.requestPolicy({concurrency:2}),true);await e.run({target:'localhost',goal:'first'});assert.equal(e.policy.concurrency,2);await e.run({target:'localhost',goal:'second'});assert.equal(e.policy.concurrency,1);}));
+test('硬性上限和未知字段不可变更',()=>withLab(async e=>{assert.throws(()=>e.requestPolicy({concurrency:3}),/HARD/);assert.throws(()=>e.requestPolicy({target:'example.com'}),/INVALID/);}));
+test('运行中禁止审批或修改策略',()=>withLab(async e=>{const run=e.run({target:'localhost',goal:'test'});assert.throws(()=>e.requestPolicy({concurrency:2}),/PAUSE/);await assert.rejects(e.run({target:'localhost',goal:'test'}),/BUSY/);e.stop();await run;},{delay:300}));
+test('停止后不派发后续动作',()=>withLab(async e=>{const run=e.run({target:'localhost',goal:'test'});await new Promise(r=>setTimeout(r,40));e.stop();const n=e.calls;await run;await new Promise(r=>setTimeout(r,100));assert.equal(e.calls,n);assert.equal(e.status,'paused');assert.equal(e.active,0);},{delay:400}));
+test('任务超时暂停',()=>withLab(async e=>{e.approve(e.requestPolicy({timeoutMs:100}),true);await e.run({target:'localhost',goal:'test'});assert.equal(e.status,'paused');assert.equal(e.calls,1);},{delay:500}));
+test('未登记工具被拒绝',()=>withLab(async e=>{e.status='running';await assert.rejects(e.tool('shell',0),/UNREGISTERED/);assert.equal(e.calls,0);e.stop();}));
+test('预算耗尽不继续发请求',()=>withLab(async e=>{e.status='running';e.calls=e.policy.maxCalls;await assert.rejects(e.tool('health',0),/BUDGET/);assert.equal(e.status,'paused');}));
+test('靶场拒绝无实例令牌的请求',()=>withLab(async(e,lab)=>{const r=await fetch(lab.origin+'/proof');assert.equal(r.status,403);}));
+test('错误令牌导致暂停，不报告成功',()=>withLab(async(e)=>{e.token='wrong';const s=await e.run({target:'localhost',goal:'test'});assert.equal(s.status,'paused');assert(!s.events.some(x=>x.kind==='result'));}));
+test('OpenAI 兼容协议使用 mock 验证，不连接真实供应商',async()=>{let sent;const text=await review({protocol:'openai',endpoint:'https://example.com/v1/chat/completions',model:'demo',key:'test-key',evidence:[{synthetic:true}]},async(url,opts)=>{sent=opts;return {ok:true,text:async()=>JSON.stringify({choices:[{message:{content:'MOCK_REVIEW_OK'}}]})};});assert.equal(text,'MOCK_REVIEW_OK');assert.equal(sent.redirect,'error');assert.equal(JSON.parse(sent.body).messages.length,2);assert(!sent.body.includes('test-key'));});
+test('Anthropic 协议使用 mock 验证',async()=>{const text=await review({protocol:'anthropic',endpoint:'https://example.com/v1/messages',model:'demo',key:'test-key',evidence:[]},async(url,opts)=>{assert.equal(opts.headers['x-api-key'],'test-key');return {ok:true,text:async()=>JSON.stringify({content:[{type:'text',text:'MOCK_CLAUDE_OK'}]})};});assert.equal(text,'MOCK_CLAUDE_OK');});
+test('模型拒绝非 HTTPS、空结果及 HTTP 错误',async()=>{const c={protocol:'openai',endpoint:'https://example.com',model:'demo',key:'key',evidence:[]};await assert.rejects(review({...c,endpoint:'http://example.com'}),/HTTPS/);await assert.rejects(review(c,async()=>({ok:false,status:401})),/401/);await assert.rejects(review(c,async()=>({ok:true,text:async()=>'{}'})),/EMPTY/);});
