@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 import {decideNext,validateDecision,EXECUTOR_PROMPT} from './execution-agent.mjs';
 import {executeRegisteredTool,projectEvidence} from './tool-executor.mjs';

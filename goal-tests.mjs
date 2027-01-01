@@ -5,7 +5,7 @@ import os from 'node:os';
 import {join} from 'node:path';
 import {GoalCoordinator,GoalJournal,mapGoal,validateMapping,GOAL_PROMPT} from './goal-mapper.mjs';
 import {goalCatalog,goalContract,normalizeGoalInput,buildAcceptance,validateGoalAudit} from './goal-contract.mjs';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 const input={target:'localhost',goal:'只核验身份',objective:'health'},source={protocol:'openai',model:'fixture'};
 const mapped={schemaVersion:1,status:'mapped',objective:'health',reason:'仅确认服务身份',question:null};

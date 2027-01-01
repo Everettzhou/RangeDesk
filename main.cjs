@@ -47,7 +47,7 @@ app.whenReady().then(async()=>{
   goalJournal=new GoalJournal(app.getPath('userData'));
   goals=new GoalCoordinator({persist:record=>goalJournal.append(record),emit:value=>{send('goalState',value);}});
   const {decideNext}=await import('./execution-agent.mjs');
-  const {Engine}=await import('./MODIFIED_FILE.mjs');
+  const {Engine}=await import('./engine.mjs');
   const {generatePlan,PlanCoordinator,PlanJournal}=await import('./planner.mjs');
   const {normalizePlanInput}=await import('./plan-schema.mjs');
   planJournal=new PlanJournal(app.getPath('userData'));
