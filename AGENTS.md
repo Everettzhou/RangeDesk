@@ -4,14 +4,16 @@ RangeDesk 0.4.1 是基于 Electron 与 Node.js 的多模型安全演练桌面平
 
 Codex 会自动读取本文件。仓库级技能在 `.agents/skills/`。做方案取舍时使用 `design-principles`；判断整体或子系统是否达标时使用 `project-goals`。原则和目标里标了「草案」的条目，以所有者确认为准。
 
+本说明里的路径按清理 PR https://github.com/Everettzhou/RangeDesk/pull/2 之后的布局书写。该 PR 合并前，`main` 上仍是 `MODIFIED_FILE.mjs`，探针也还在根目录。先合并或基于该清理分支工作，再按下面的路径改代码。
+
 ## 布局
 
-源码、测试和脚本目前都平铺在仓库根目录，没有 `src/`。按文件名分组：
+业务源码和测试仍在仓库根目录，没有 `src/`。手工探针在 `scripts/manual/`。按文件名分组：
 
 | 分组 | 文件 | 作用 |
 | --- | --- | --- |
 | 桌面壳 | `main.cjs`、`preload.cjs`、`index.html`、`style.css`、`renderer.js`、`navigation.js` | 主进程、IPC、CSP 页面、导航。渲染进程只通过 `window.desk` 调用主进程。 |
-| 本地引擎 | `MODIFIED_FILE.mjs`、`lab.mjs`、`tool-executor.mjs`、`store.mjs`、`runtime.mjs` | 当前任务引擎、回环合成靶场、登记工具、任务落盘、版本与打包路径。`MODIFIED_FILE.mjs` 是现行 `Engine`，`main.cjs` 与 `build.mjs` 都引用它。 |
+| 本地引擎 | `engine.mjs`、`lab.mjs`、`tool-executor.mjs`、`store.mjs`、`runtime.mjs` | 当前任务引擎、回环合成靶场、登记工具、任务落盘、版本与打包路径。`engine.mjs` 导出 `Engine`，`main.cjs` 与 `build.mjs` 都引用它。本地工具请求走 `node:http`，取消要等到 socket 关闭。 |
 | 模型与角色 | `models.mjs`、`model-config.mjs`、`profiles.mjs`、`review-session.mjs`、`planner.mjs`、`plan-schema.mjs`、`execution-agent.mjs`、`goal-contract.mjs`、`goal-mapper.mjs`、`scheduler.mjs` | OpenAI 兼容 / Anthropic 请求、配置校验、规划、执行决策、终点合同、调度与预算。 |
 | 对话 | `chat-store.mjs`、`chat-stream.mjs`、`chat-presentation.mjs`、`chat-task.mjs`、`chat-ui.js` | 多会话、流式咨询、任务模式、决策摘要展示。 |
 | 项目与规则 | `projects.mjs`、`project-policy.mjs`、`rule-suggestion.mjs` | 项目阶段、全局限制层、规则建议。全局规则只收缩能力。 |
@@ -19,11 +21,12 @@ Codex 会自动读取本文件。仓库级技能在 `.agents/skills/`。做方�
 | 自适应活动 | `campaign-*.mjs`、`campaign-ui.js` | 活动合同、目录、传输、引擎、阶段、队列、脱敏、裁决。 |
 | 界面脚本 | `*-ui.js` | 各面板的渲染进程逻辑。 |
 | 单元测试 | `tests.mjs`、`*-tests.mjs` | `npm test` 列入的 30 个文件，使用 `node:test`。 |
-| 界面测试 | `ui-test.mjs`、`*-ui-test.mjs`、`panel-test-navigation.mjs` | Playwright 启动 Electron。`npm run test:ui` 与 `npm run test:campaign-ui` 只覆盖其中两个。 |
-| 存在性检查 | `*-presence-test.mjs` | 检查页面节点或源码关键字是否还在。 |
-| 构建 | `package.json`、`build.mjs` | 脚本入口；`build.mjs` 复制 Windows Electron 运行时并改名为 `RangeDesk.exe`。 |
+| 界面测试 | `ui-test.mjs`、`*-ui-test.mjs`、`panel-test-navigation.mjs` | Playwright 启动 Electron。`npm run test:ui` 与 `npm run test:campaign-ui` 只覆盖其中两个；`npm run test:ui:all` 跑全部源码界面测试。 |
+| 存在性检查 | `*-presence-test.mjs` | 检查页面节点或源码关键字是否还在。`npm run test:presence` 跑全部。 |
+| 手工脚本 | `scripts/manual/*.mjs` | 探针和联调脚本，不在 `npm test` 里。 |
+| 构建与锁定 | `package.json`、`package-lock.json`、`build.mjs` | 脚本入口与依赖锁定；`build.mjs` 复制 Windows Electron 运行时并改名为 `RangeDesk.exe`。 |
 
-`ORIGINAL_FILE.mjs` 是旧版本地引擎，当前没有任何引用。`*-probe.mjs`、`scenario.mjs`、`regression-probe.mjs`、`public-live-smoke.mjs` 是手工探针或联调脚本，不在 `npm test` 里。`public-live-smoke.mjs` 会访问 `example.com`，并写入已被忽略的 `iterations/`。
+`scripts/manual/public-live-smoke.mjs` 会访问 `example.com`，并写入已被忽略的 `iterations/`。
 
 ## 安装、运行、构建、测试
 
@@ -42,7 +45,9 @@ npm start
 ```sh
 npm run test:ui
 npm run test:campaign-ui
-node startup-test.mjs
+npm run test:ui:all
+npm run test:presence
+npm run test:startup
 node <具体的>-ui-test.mjs
 ```
 
@@ -57,12 +62,15 @@ node ui-test.mjs --packaged
 
 下面是在 Linux x64、Node.js v24.24.0 上实际跑过的结果，供对照。所有者日常环境是 Windows x64，Windows 上的同一组命令这次没有复跑。
 
+清理 PR 合并前，`main` 上的 `npm test` 在该 Linux 环境是 488 项里 487 通过、1 失败，失败用例是 `scheduler-tests.mjs` 的「并行单支失败取消同波并阻止proof，不自动切换或重试」。
+
+清理分支上复测的结果：
+
 - `npm install` 成功。
-- `npm test`：488 项里 487 通过、1 失败。失败用例是 `scheduler-tests.mjs` 的「并行单支失败取消同波并阻止proof，不自动切换或重试」，断言 `paths.length` 得到 2、期望 1。同一失败连续复现。
+- `npm test`：488/488 通过。上述 scheduler 用例连续复跑 5 次通过。
 - `npm start` 能拉起 Electron 进程；这次用超时结束，没有做交互验收。
 - `npm run build` 失败：Linux Electron 运行时没有 `electron.exe`。
-- `npm run test:ui`、`npm run test:campaign-ui`、`node startup-test.mjs` 通过。
-- 26 个 `*ui-test.mjs` 与 7 个 `*-presence-test.mjs` 在该 Linux 环境全部通过。
+- `npm run test:ui`、`npm run test:campaign-ui`、`npm run test:ui:all`、`npm run test:presence`、`npm run test:startup` 通过。
 - `node ui-test.mjs --packaged` 未跑，因为 Linux 上没有 Windows 产物。
 
 密钥只在应用内按次填写。不要把密钥写进源码、测试、截图、日志或提交。
@@ -73,7 +81,7 @@ node ui-test.mjs --packaged
 
 - 主进程与预加载用 CommonJS（`.cjs`）；业务模块用 ESM（`.mjs`）；界面用浏览器脚本（`.js`）。
 - 无 TypeScript、无打包器、无 lint 脚本。模块保持单文件、具名导出。
-- 多数业务文件几乎不留空格，语句挤在少量行里。`ORIGINAL_FILE.mjs`、`lab.mjs`、`tests.mjs` 更疏。跟随正在改的那个文件，不要为了格式去重排无关文件。
+- 多数业务文件几乎不留空格，语句挤在少量行里。`lab.mjs`、`tests.mjs` 更疏。跟随正在改的那个文件，不要为了格式去重排无关文件。
 - 失败时抛出稳定错误码字符串，例如 `LAB_ORIGIN_REQUIRED`、`WEB_AUTH_REQUIRED`、`BOOLEAN_APPROVAL_REQUIRED`。界面再把错误码译成中文。
 - 外部输入做精确字段校验：拒绝未知键、通配符、多余路径和凭据。参考 `validateCampaignGrant`、`normalizeWebScope`、`validateModelConfig`。
 - 模型只返回约定 JSON。规划、执行、审查的提示词都声明输入是数据，并要求不输出思维链。
@@ -89,17 +97,17 @@ node ui-test.mjs --packaged
 - 不要把 API 密钥、活动账号 secret、Cookie 写入磁盘、导出或模型上下文。活动侧脱敏见 `campaign-redact.mjs`。
 - 不要削弱 `main.cjs` 的 IPC 发送方校验，以及 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`。
 - 不要为了让测试变绿而放宽授权、预算、审批或验收断言。
-- 不要在仓库里留下 `ORIGINAL_FILE.mjs`、`MODIFIED_FILE.mjs` 这类草稿副本，也不要新增 `*-probe.mjs` 或把联调输出写进根目录。`MODIFIED_FILE.mjs` 目前是正式引擎文件名；在所有者决定重命名之前，继续使用这个名字，不要再复制一份。
-- 不要提交 `node_modules/`、`release/`、`artifacts/`、`.env`、用户数据或真实测试日志。
-- 不要运行 `public-live-smoke.mjs`，除非所有者明确要求一次真实公网联调，并且目标已授权。
-- 未经所有者要求，不要做根目录大搬家或批量重命名。
+- 不要在仓库根目录留下 `ORIGINAL_FILE.mjs`、`MODIFIED_FILE.mjs` 这类草稿副本，也不要把探针或联调输出写回根目录。现行引擎文件是 `engine.mjs`。
+- 不要提交 `node_modules/`、`release/`、`artifacts/`、`.env`、用户数据或真实测试日志。依赖变更时同步更新 `package-lock.json`。
+- 不要运行 `scripts/manual/public-live-smoke.mjs`，除非所有者明确要求一次真实公网联调，并且目标已授权。
+- 未经所有者要求，不要再做根目录大搬家或批量重命名。
 
 ## 完成定义
 
 声称改动完成之前，至少满足：
 
-1. `npm test` 全部通过。若失败用例就是上面那条 Linux 上已复现的 scheduler 断言，先报告，不要改测试来迁就。
-2. 改了界面、IPC、审批或启动路径时，跑相关的 `*-ui-test.mjs`；动了窗口启动时再跑 `node startup-test.mjs`。`npm run test:ui` 覆盖不到其余面板。
+1. `npm test` 全部通过。不要为了让测试变绿而放宽 scheduler 或其他安全断言。
+2. 改了界面、IPC、审批或启动路径时，跑 `npm run test:ui:all`；动了窗口启动时再跑 `npm run test:startup`。`npm run test:ui` 覆盖不到其余面板。
 3. 改了打包清单或主进程入口时，在 Windows x64 上跑 `npm run build`，并视情况跑 `node ui-test.mjs --packaged`。
 4. 授权、预算、暂停、恢复、脱敏相关行为有对应测试，并且测试仍然证明越权请求发不出去。
 5. 工作区没有新的草稿文件、密钥或生成物。

@@ -25,7 +25,7 @@ description: RangeDesk 做方案取舍时使用的持久原则。在比较实现
 
 5. **失败即暂停，预算不因换路重置。** 不自动重试，不自动改走另一条路径。例：`scheduler-tests.mjs` 要求并行一支失败后不派发 `proof`；`campaign-engine-tests.mjs` 要求请求预算耗尽后保持 `paused-limit`。
 
-6. **高影响动作逐次人工批准，批准不可重放。** 审批值必须是布尔，过期、版本不匹配或重复提交都拒绝。例：`MODIFIED_FILE.mjs` 的 `approve()`，`main.cjs` 对授权和预算使用原生对话框，默认按钮是取消。
+6. **高影响动作逐次人工批准，批准不可重放。** 审批值必须是布尔，过期、版本不匹配或重复提交都拒绝。例：`engine.mjs` 的 `approve()`，`main.cjs` 对授权和预算使用原生对话框，默认按钮是取消。路径以清理 PR https://github.com/Everettzhou/RangeDesk/pull/2 合并后为准。
 
 7. **重启只恢复记录，不恢复执行。** 载入历史后保持暂停，队列项留在原地。例：`README.md`；`campaign-queue-tests.mjs` 的「重启保留排队项，载入任务不自动派发队列」；`projects.mjs` 把遗留的 `running` 标成 `interrupted`。
 
