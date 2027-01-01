@@ -7,7 +7,7 @@ import {ChatTask} from './chat-task.mjs';
 import {ChatService,ChatStore} from './chat-store.mjs';
 import {Projects} from './projects.mjs';
 import {GlobalPolicy} from './project-policy.mjs';
-import {Engine,OBJECTIVES} from './MODIFIED_FILE.mjs';
+import {Engine,OBJECTIVES} from './engine.mjs';
 import {ReviewSession} from './review-session.mjs';
 import {startLab} from './lab.mjs';
 const config=()=>({protocol:'openai',endpoint:'https://example.com/api',model:'fixture',key:'SECRET_PLANNER_KEY'});

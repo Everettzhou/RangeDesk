@@ -5,7 +5,7 @@ import os from 'node:os';
 import {join} from 'node:path';
 import {validatePlan,normalizePlanInput} from './plan-schema.mjs';
 import {generatePlan,PlanCoordinator,PlanJournal,PLANNER_PROMPT} from './planner.mjs';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 const input={target:'localhost',goal:'核验预设标记',objective:'proof'};
 const source={protocol:'openai',model:'fixture'};

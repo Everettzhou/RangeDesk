@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {GlobalPolicy,DEFAULT_RULES,validateRules,atomicJson} from './project-policy.mjs';
 import {Projects} from './projects.mjs';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 import {WebWorkflow} from './web-workflow.mjs';
 import {WebDriver} from './web-rehearsal.mjs';

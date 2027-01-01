@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
-const {Engine}=await import(pathToFileURL(resolve(process.argv[2] || 'MODIFIED_FILE.mjs')));
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {resolve,dirname,join} from 'node:path';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+const {Engine}=await import(pathToFileURL(resolve(process.argv[2]||join(root,'engine.mjs'))));
 const engine=new Engine({origin:'http://127.0.0.1:12345',token:'fixture'});
 const id=engine.requestPolicy({concurrency:2});
 assert.throws(()=>engine.approve(id,'yes'),/BOOLEAN/);

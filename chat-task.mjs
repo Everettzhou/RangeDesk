@@ -1,6 +1,6 @@
 import {publicReviewContext,validatePublicReview,reviewPublicPlan} from './public-review.mjs';
 import {randomUUID} from 'node:crypto';
-import {OBJECTIVES} from './MODIFIED_FILE.mjs';
+import {OBJECTIVES} from './engine.mjs';
 import {normalizePlanInput,validatePlan} from './plan-schema.mjs';
 import {validateDecision} from './execution-agent.mjs';
 import {validateModelConfig} from './model-config.mjs';

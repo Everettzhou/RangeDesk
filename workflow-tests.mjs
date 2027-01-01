@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import {join} from 'node:path';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 import {TaskStore} from './store.mjs';
 import {ReviewSession} from './review-session.mjs';

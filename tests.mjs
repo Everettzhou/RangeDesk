@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {startLab} from './lab.mjs';
 import {review} from './models.mjs';
 async function withLab(fn, options){const lab=await startLab(options);try{await fn(new Engine(lab),lab);}finally{await lab.close();}}

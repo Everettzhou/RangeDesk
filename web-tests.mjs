@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {Engine} from './MODIFIED_FILE.mjs';
+import {Engine} from './engine.mjs';
 import {WebDriver,normalizeWebScope,webGet} from './web-rehearsal.mjs';
 import {WebWorkflow} from './web-workflow.mjs';
 const scope={url:'https://example.com/read-only',resolver:'alidns',proxyPort:null};
